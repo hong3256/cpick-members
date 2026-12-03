@@ -128,6 +128,10 @@ body[data-mode="public"] .summary{grid-template-columns:repeat(3,1fr)}
   background:#fff3d4;color:#8a6100;margin-left:5px;vertical-align:1px}
 .kid-tag{display:inline-block;font-size:10.5px;font-weight:900;padding:2px 7px;border-radius:999px;
   background:#eef1f6;color:#5b6b7d;margin-left:5px;vertical-align:1px}
+.dormant-tag{display:inline-block;font-size:10.5px;font-weight:900;padding:2px 7px;border-radius:999px;
+  background:#fde8ea;color:#c81e2b;border:1px solid #f7c3c8;margin-left:5px;vertical-align:1px;white-space:nowrap}
+.checkrow{display:flex;align-items:center;gap:8px;padding:9px 11px;border:1.5px solid #d5e4dc;border-radius:11px;background:#f8fbf9;cursor:pointer;font-size:13.5px;font-weight:800;color:#274437}
+.checkrow input{width:17px;height:17px;accent-color:#c81e2b;margin:0}
 .row b{font-weight:900;font-size:15px;letter-spacing:-.2px}
 .telnum{font-weight:800;font-size:13.5px;font-variant-numeric:tabular-nums;white-space:nowrap}
 .pacts{display:inline-flex;gap:2px}
@@ -458,6 +462,12 @@ textarea.copyarea{width:100%;min-height:110px;border-radius:11px;border:1.5px so
     <div class="field">
       <label for="f-memo">메모 (가입일 등)</label>
       <input id="f-memo" type="text" maxlength="80" autocomplete="off" placeholder="예) 26.12.03 가입 / 홍길동 자녀">
+    </div>
+    <div class="field">
+      <label class="checkrow" for="f-dormant">
+        <input id="f-dormant" type="checkbox">
+        <span>휴회원으로 표시 (회원명단 이름 옆에 빨간 표시)</span>
+      </label>
     </div>
     <div class="hint" id="formHint" style="font-size:11.5px;color:#5c7a6d;margin:2px 0 0"></div>
     <div class="formerr" id="formErr" hidden style="margin-top:10px"></div>
@@ -961,6 +971,8 @@ function adminRow(x, type){
   var role = isChild ? '' : roleOfMember(x.name);
   var mo = monthNow();
   var bday = birthMonth(x.birth)===mo && mo>0;
+  var dormant = isDormant(x);
+  var memoTxt = cleanMemoDisplay(x.memo);
   var ph = x.phone ? fmtPhone(x.phone) : '';
   var phoneCell = ph
     ? '<a class="telnum" href="'+telHref(x.phone)+'">'+esc(ph)+'</a>'+
@@ -973,13 +985,14 @@ function adminRow(x, type){
   return '<div class="row" data-row="'+x.rowIndex+'" data-type="'+type+'">'+
     '<div class="c-name"><b>'+esc(x.name)+'</b>'+
       (role?'<span class="role-tag">'+esc(role)+'</span>':'')+
+      (dormant?'<span class="dormant-tag">휴회원</span>':'')+
       (isChild?'<span class="kid-tag">자녀</span>':'')+
       (bday?'<span class="bday-tag">🎂</span>':'')+'</div>'+
     '<div class="c-birth">'+(x.birth ? esc(fmtBirth(x.birth))+(ageOf(x.birth)!==null?'<i>'+ageOf(x.birth)+'세</i>':'') : '<span class="muted">—</span>')+'</div>'+
     '<div class="c-phone">'+phoneCell+'</div>'+
     '<div class="c-addr">'+(x.addr?'<i class="lab">사는곳</i>'+esc(x.addr):'')+'</div>'+
     '<div class="c-job">'+(x.job?'<i class="lab">직업</i>'+esc(x.job):'')+'</div>'+
-    '<div class="c-memo">'+(x.memo?'<i class="lab">메모</i>'+esc(x.memo):'')+'</div>'+
+    '<div class="c-memo">'+(memoTxt?'<i class="lab">메모</i>'+esc(memoTxt):'')+'</div>'+
     '<div class="c-act">'+
       '<button class="abtn" data-act="edit" title="수정">'+SVG.edit+'</button>'+
       '<button class="abtn danger" data-act="del" title="삭제">'+SVG.trash+'</button>'+
@@ -992,6 +1005,7 @@ function publicRow(x, type){
   return '<div class="pcard" title="'+esc(x.name)+'">'+
     '<b>'+esc(x.name)+'</b>'+
     (!isChild && x.role ? '<span class="role-tag">'+esc(x.role)+'</span>' : '')+
+    (isDormant(x) ? '<span class="dormant-tag">휴회원</span>' : '')+
     (isChild ? '<span class="kid-tag">자녀</span>' : '')+
   '</div>';
 }
@@ -1182,7 +1196,8 @@ function openForm(type, item){
   $('#f-phone').value = item ? (fmtPhone(item.phone)||'') : '';
   $('#f-addr').value = item ? (item.addr||'') : '';
   $('#f-job').value = item ? (item.job||'') : '';
-  $('#f-memo').value = item ? (item.memo||'') : todayJoinMemo();
+  $('#f-memo').value = item ? cleanMemoDisplay(item.memo) : todayJoinMemo();
+  $('#f-dormant').checked = item ? isDormant(item) : false;
   $('#formErr').hidden = true;
   $('#formTypeSeg').hidden = !!item;
   $$('#formTypeSeg button').forEach(function(b){ b.classList.toggle('on', b.dataset.type===type); });
@@ -1201,6 +1216,16 @@ function openForm(type, item){
   setTimeout(function(){ $('#f-name').focus(); }, 70);
 }
 
+function isDormant(x){
+  return !!(x && (x.dormant || /\[?휴회원\]?/.test(String(x.memo||''))));
+}
+function cleanMemoDisplay(memo){
+  return String(memo||'').replace(/\s*\[휴회원\]\s*/g, ' ').trim();
+}
+function buildMemoWithDormant(memo, dormant){
+  var base = cleanMemoDisplay(memo);
+  return dormant ? (base ? base + ' [휴회원]' : '[휴회원]') : base;
+}
 function readForm(){
   return {
     name: $('#f-name').value.trim(),
@@ -1208,7 +1233,7 @@ function readForm(){
     phone: $('#f-phone').value.trim(),
     addr: $('#f-addr').value.trim(),
     job: $('#f-job').value.trim(),
-    memo: $('#f-memo').value.trim()
+    memo: buildMemoWithDormant($('#f-memo').value.trim(), $('#f-dormant').checked)
   };
 }
 function validateData(d, opt){
