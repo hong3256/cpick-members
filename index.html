@@ -309,7 +309,7 @@ textarea.copyarea{width:100%;min-height:110px;border-radius:11px;border:1.5px so
       </button>
       <button class="tbtn" id="btnAdmin">🔐 관리자 로그인</button>
       <button class="tbtn" id="btnLogout" hidden>로그아웃</button>
-      <button class="iconbtn" id="btnSettings" title="설정" aria-label="설정">
+      <button class="iconbtn" id="btnSettings" title="설정" aria-label="설정" hidden>
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .34 1.87l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.7 1.7 0 0 0-1.87-.34 1.7 1.7 0 0 0-1 1.55V21a2 2 0 1 1-4 0v-.09a1.7 1.7 0 0 0-1.11-1.55 1.7 1.7 0 0 0-1.87.34l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06A1.7 1.7 0 0 0 4.6 15a1.7 1.7 0 0 0-1.55-1H3a2 2 0 1 1 0-4h.09A1.7 1.7 0 0 0 4.6 8.9a1.7 1.7 0 0 0-.34-1.87l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06A1.7 1.7 0 0 0 8.9 4.6 1.7 1.7 0 0 0 9.9 3.05V3a2 2 0 1 1 4 0v.09a1.7 1.7 0 0 0 1 1.55 1.7 1.7 0 0 0 1.87-.34l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06A1.7 1.7 0 0 0 19.4 9c.1.4.4.72.8.87"/></svg>
       </button>
     </div>
@@ -689,6 +689,7 @@ function renderHeader(){
   $('#adminBar').hidden = !admin;
   $('#fab').hidden = !admin;
   $('#btnRefresh').hidden = state.mode==='join';
+  $('#btnSettings').hidden = !admin;
   $('#syncBadge').hidden = state.mode==='join';
   $('#brandSub').textContent = state.mode==='join' ? '신규 회원 등록' : (admin ? '회원관리 · 관리자' : '회원관리');
 }
