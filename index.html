@@ -371,8 +371,8 @@ textarea.copyarea{width:100%;min-height:110px;border-radius:11px;border:1.5px so
         <input id="j-job" type="text" maxlength="30" placeholder="예) 회사원, 자영업, 주부">
       </div>
       <div class="field">
-        <label for="j-memo">메모</label>
-        <input id="j-memo" type="text" maxlength="80" placeholder="예) 3월 가입, 주말 참석 위주">
+        <label for="j-memo">메모 (가입일)</label>
+        <input id="j-memo" type="text" maxlength="80" placeholder="예) 26.12.03 가입, 주말 참석 위주">
       </div>
       <div class="formerr" id="joinErr" hidden></div>
       <div class="actions">
@@ -456,8 +456,8 @@ textarea.copyarea{width:100%;min-height:110px;border-radius:11px;border:1.5px so
       <input id="f-job" type="text" maxlength="30" autocomplete="off" placeholder="예) 회사원, 자영업, 주부">
     </div>
     <div class="field">
-      <label for="f-memo">메모</label>
-      <input id="f-memo" type="text" maxlength="80" autocomplete="off" placeholder="예) 홍길동 자녀 / 3월 회비 완납">
+      <label for="f-memo">메모 (가입일 등)</label>
+      <input id="f-memo" type="text" maxlength="80" autocomplete="off" placeholder="예) 26.12.03 가입 / 홍길동 자녀">
     </div>
     <div class="hint" id="formHint" style="font-size:11.5px;color:#5c7a6d;margin:2px 0 0"></div>
     <div class="formerr" id="formErr" hidden style="margin-top:10px"></div>
@@ -1184,7 +1184,7 @@ function openForm(type, item){
   $('#f-phone').value = item ? (fmtPhone(item.phone)||'') : '';
   $('#f-addr').value = item ? (item.addr||'') : '';
   $('#f-job').value = item ? (item.job||'') : '';
-  $('#f-memo').value = item ? (item.memo||'') : '';
+  $('#f-memo').value = item ? (item.memo||'') : todayJoinMemo();
   $('#formErr').hidden = true;
   $('#formTypeSeg').hidden = !!item;
   $$('#formTypeSeg button').forEach(function(b){ b.classList.toggle('on', b.dataset.type===type); });
@@ -1320,11 +1320,19 @@ function testSettings(){
 }
 
 /* ---------- 신규 등록 ---------- */
+function todayJoinMemo(){
+  var d = new Date();
+  var yy = String(d.getFullYear()).slice(-2);
+  var mm = String(d.getMonth() + 1).padStart(2, '0');
+  var dd = String(d.getDate()).padStart(2, '0');
+  return yy + '.' + mm + '.' + dd + ' 가입';
+}
 function startJoin(){
   state.mode = 'join';
   document.body.dataset.mode = 'join';
   $('#listView').hidden = true;
   $('#joinView').hidden = false;
+  if(!$('#j-memo').value.trim()) $('#j-memo').value = todayJoinMemo();
   renderHeader();
   updateBadge();
   if(!apiUrl()){
@@ -1344,7 +1352,7 @@ function readJoin(){
     phone: $('#j-phone').value.trim(),
     addr: $('#j-addr').value.trim(),
     job: $('#j-job').value.trim(),
-    memo: $('#j-memo').value.trim()
+    memo: $('#j-memo').value.trim() || todayJoinMemo()
   };
 }
 function submitJoin(e){
