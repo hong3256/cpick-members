@@ -1196,7 +1196,7 @@ function openForm(type, item){
     if(state.formType==='child'){
       hint.textContent = '등록하면 자녀 구역 맨 아래에 추가돼요.';
     } else {
-      hint.textContent = '등록하면 실제 회원 맨 아래('+(state.full.nextNo||'')+'번)에 추가돼요.';
+      hint.textContent = '등록하면 회원 명단 맨 아래(마지막 정회원 바로 다음)에 추가돼요.';
     }
   } else { hint.textContent=''; }
   openModal('#m-form');
@@ -1404,7 +1404,7 @@ function bind(){
     if(state.full){
       $('#formHint').textContent = state.formType==='child'
         ? '등록하면 자녀 구역 맨 아래에 추가돼요.'
-        : '등록하면 실제 회원 맨 아래('+(state.full.nextNo||'')+'번)에 추가돼요.';
+        : '등록하면 회원 명단 맨 아래(마지막 정회원 바로 다음)에 추가돼요.';
     }
   });
 
