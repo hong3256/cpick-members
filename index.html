@@ -101,11 +101,11 @@ body[data-mode="public"] .summary{grid-template-columns:repeat(3,1fr)}
 .banner .bclose{position:absolute;right:8px;top:8px;font-size:11.5px;font-weight:800;color:#4f7d63;background:#fff;border:1px solid #cfe6da;border-radius:8px;padding:3px 7px}
 
 .panel{background:#fff;border:1px solid var(--line);border-radius:16px;overflow:hidden;box-shadow:0 1px 3px rgba(14,60,44,.05)}
-.thead{display:grid;grid-template-columns:48px minmax(0,1.2fr) 92px 170px minmax(0,1.05fr) 84px minmax(0,1fr) 74px;
+.thead{display:grid;grid-template-columns:minmax(0,1.25fr) 92px 170px minmax(0,1.1fr) 84px minmax(0,1fr) 74px;
   gap:10px;padding:9px 14px;background:#f7faf8;border-bottom:1px solid var(--line);
   font-size:11.5px;font-weight:900;color:var(--muted);letter-spacing:.2px}
-.row{display:grid;grid-template-columns:48px minmax(0,1.2fr) 92px 170px minmax(0,1.05fr) 84px minmax(0,1fr) 74px;
-  grid-template-areas:"no name birth phone addr job memo act";gap:10px;align-items:center;
+.row{display:grid;grid-template-columns:minmax(0,1.25fr) 92px 170px minmax(0,1.1fr) 84px minmax(0,1fr) 74px;
+  grid-template-areas:"name birth phone addr job memo act";gap:10px;align-items:center;
   padding:10px 14px;border-top:1px solid var(--line2)}
 .rows .row:first-child{border-top:0}
 .row:hover{background:#fafdfb}
@@ -227,13 +227,13 @@ textarea.copyarea{width:100%;min-height:110px;border-radius:11px;border:1.5px so
   .stat{padding:10px 11px}
   .stat b{font-size:20px}
   .thead{display:none}
-  .row{grid-template-columns:38px minmax(0,1fr) auto;grid-template-areas:
-    "no name act"
-    "no birth act"
-    "phone phone phone"
-    "addr addr addr"
-    "job job job"
-    "memo memo memo";gap:2px 9px;padding:12px 13px;align-items:start}
+  .row{grid-template-columns:minmax(0,1fr) auto;grid-template-areas:
+    "name act"
+    "birth act"
+    "phone phone"
+    "addr addr"
+    "job job"
+    "memo memo";gap:2px 9px;padding:12px 13px;align-items:start}
   .c-no{padding-top:1px}
   .c-birth{font-size:12.5px}
   .c-phone{margin-top:3px;flex-wrap:nowrap}
@@ -961,7 +961,6 @@ function adminRow(x, type){
   var mo = monthNow();
   var bday = birthMonth(x.birth)===mo && mo>0;
   var ph = x.phone ? fmtPhone(x.phone) : '';
-  var noCell = isChild ? '<span class="no kid">자</span>' : '<span class="no">'+x.no+'</span>';
   var phoneCell = ph
     ? '<a class="telnum" href="'+telHref(x.phone)+'">'+esc(ph)+'</a>'+
       '<span class="pacts">'+
@@ -971,9 +970,9 @@ function adminRow(x, type){
       '</span>'
     : '<span class="muted">—</span>';
   return '<div class="row" data-row="'+x.rowIndex+'" data-type="'+type+'">'+
-    '<div class="c-no">'+noCell+'</div>'+
     '<div class="c-name"><b>'+esc(x.name)+'</b>'+
       (role?'<span class="role-tag">'+esc(role)+'</span>':'')+
+      (isChild?'<span class="kid-tag">자녀</span>':'')+
       (bday?'<span class="bday-tag">🎂</span>':'')+'</div>'+
     '<div class="c-birth">'+(x.birth ? esc(fmtBirth(x.birth))+(ageOf(x.birth)!==null?'<i>'+ageOf(x.birth)+'세</i>':'') : '<span class="muted">—</span>')+'</div>'+
     '<div class="c-phone">'+phoneCell+'</div>'+
@@ -989,9 +988,7 @@ function adminRow(x, type){
 
 function publicRow(x, type){
   var isChild = type==='child';
-  var noCell = (!isChild && x.no) ? '<span class="no">'+x.no+'</span>' : '';
   return '<div class="pcard" title="'+esc(x.name)+'">'+
-    noCell+
     '<b>'+esc(x.name)+'</b>'+
     (!isChild && x.role ? '<span class="role-tag">'+esc(x.role)+'</span>' : '')+
     (isChild ? '<span class="kid-tag">자녀</span>' : '')+
@@ -999,7 +996,7 @@ function publicRow(x, type){
 }
 
 function theadHTML(){
-  return '<div class="thead"><span>번호</span><span>이름</span><span>생년월일</span><span>전화번호</span>'+
+  return '<div class="thead"><span>이름</span><span>생년월일</span><span>전화번호</span>'+
     '<span>사는곳</span><span>직업</span><span>메모</span><span></span></div>';
 }
 
