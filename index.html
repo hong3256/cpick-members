@@ -435,7 +435,7 @@ textarea.copyarea{width:100%;min-height:110px;border-radius:11px;border:1.5px so
 <div class="modal" id="m-form">
   <div class="dialog">
     <h2 id="formTitle">새 회원 등록</h2>
-    <div class="seg" id="formTypeSeg">
+    <div class="seg" id="formTypeSeg" hidden>
       <button type="button" data-type="member" class="on">정회원</button>
       <button type="button" data-type="child">자녀</button>
     </div>
@@ -461,7 +461,7 @@ textarea.copyarea{width:100%;min-height:110px;border-radius:11px;border:1.5px so
     </div>
     <div class="field">
       <label for="f-memo">메모 (가입일 등)</label>
-      <input id="f-memo" type="text" maxlength="80" autocomplete="off" placeholder="예) 26.12.03 가입 / 홍길동 자녀">
+      <input id="f-memo" type="text" maxlength="80" autocomplete="off" placeholder="예) 26.12.03 가입 / 주말 참석 위주">
     </div>
     <div class="field">
       <label class="checkrow" for="f-dormant">
@@ -838,13 +838,12 @@ function counts(){
   if(state.mode==='admin' && state.full){
     var f = state.full;
     var mo = monthNow();
-    var bd = (f.members||[]).filter(function(x){ return birthMonth(x.birth)===mo; }).length +
-             (f.children||[]).filter(function(x){ return birthMonth(x.birth)===mo; }).length;
-    return { members:f.counts.members, children:f.counts.children, officers:f.counts.officers, birthdays:bd };
+    var bd = (f.members||[]).filter(function(x){ return birthMonth(x.birth)===mo; }).length;
+    return { members:f.counts.members, children:0, officers:f.counts.officers, birthdays:bd };
   }
   var p = state.publicData;
   if(!p) return { members:0, children:0, officers:0, birthdays:0 };
-  return { members:p.counts.members, children:p.counts.children, officers:p.counts.officers, birthdays:0 };
+  return { members:p.counts.members, children:0, officers:p.counts.officers, birthdays:0 };
 }
 
 function renderSummary(){
@@ -852,7 +851,6 @@ function renderSummary(){
   var admin = state.mode==='admin';
   var items = [
     ['member','👥',c.members,'정회원'],
-    ['child','🧒',c.children,'자녀'],
     ['officer','⭐',c.officers,'운영진']
   ];
   if(admin) items.push(['birthday','🎂',c.birthdays,'이달 생일']);
@@ -865,9 +863,8 @@ function renderSummary(){
 function renderFilters(){
   var c = counts();
   var items = [
-    ['all','전체', c.members+c.children],
+    ['all','전체', c.members],
     ['member','정회원', c.members],
-    ['child','자녀', c.children],
     ['officer','운영진', c.officers]
   ];
   if(state.mode==='admin') items.push(['birthday','이달 생일', c.birthdays]);
@@ -906,24 +903,19 @@ function adminFiltered(){
     return matchText([x.name,x.birth,fmtPhone(x.phone),x.addr,x.job,x.memo,'자녀'].join(' '), q);
   });
   if(state.filter==='member') return { members:members, children:[] };
-  if(state.filter==='child') return { members:[], children:children };
   if(state.filter==='birthday'){
     var mo = monthNow(), list = [];
     members.forEach(function(x){ if(birthMonth(x.birth)===mo) list.push({x:x,type:'member'}); });
-    children.forEach(function(x){ if(birthMonth(x.birth)===mo) list.push({x:x,type:'child'}); });
     list.sort(function(a,b){ return birthDay(a.x.birth)-birthDay(b.x.birth); });
     return { birthday:list };
   }
-  return { members:members, children:children };
+  return { members:members, children:[] };
 }
 
 function publicFiltered(){
   var p = state.publicData || { members:[], children:[] };
   var members = sortMemberList((p.members||[]).filter(function(x){ return matchText(x.name+' '+(x.role||''), state.q); }));
-  var children = (p.children||[]).filter(function(x){ return matchText(x.name, state.q); });
-  if(state.filter==='member') children=[];
-  if(state.filter==='child') members=[];
-  return { members:members, children:children };
+  return { members:members, children:[] };
 }
 
 var SVG = {
@@ -1106,7 +1098,7 @@ function buildPrint(){
   }
 
   var html = '<h1>'+esc(title)+'</h1>'+
-    '<div class="pmeta">'+y+'년 '+mo+'월 '+d+'일 기준 · '+esc(label)+' · 정회원 '+f.counts.members+'명 · 자녀 '+f.counts.children+'명 · 운영진 '+f.counts.officers+'명</div>';
+    '<div class="pmeta">'+y+'년 '+mo+'월 '+d+'일 기준 · '+esc(label)+' · 정회원 '+f.counts.members+'명 · 운영진 '+f.counts.officers+'명</div>';
 
   if(state.filter==='officer'){
     html += '<table><colgroup><col style="width:18%"><col style="width:32%"><col style="width:50%"></colgroup>'+
@@ -1199,7 +1191,7 @@ function openForm(type, item){
   $('#f-memo').value = item ? cleanMemoDisplay(item.memo) : todayJoinMemo();
   $('#f-dormant').checked = item ? isDormant(item) : false;
   $('#formErr').hidden = true;
-  $('#formTypeSeg').hidden = !!item;
+  $('#formTypeSeg').hidden = true;
   $$('#formTypeSeg button').forEach(function(b){ b.classList.toggle('on', b.dataset.type===type); });
   $('#formSave').textContent = item ? '저장' : '등록';
   var hint = $('#formHint');
