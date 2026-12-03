@@ -346,14 +346,10 @@ textarea.copyarea{width:100%;min-height:110px;border-radius:11px;border:1.5px so
     <div class="join-head">
       <div class="bigball">🏓</div>
       <h1>C-PICK 신규 회원 등록</h1>
-      <p>아래 정보를 입력하고 <b>등록하기</b>를 눌러 주세요.<br>등록이 끝나면 회원 명단으로 이동합니다.</p>
+      <p>C-PICK <b>정회원</b>으로 등록됩니다.<br>아래 정보를 입력하고 <b>등록하기</b>를 눌러 주세요.</p>
     </div>
 
     <form class="join-card" id="joinForm" novalidate>
-      <div class="seg" id="joinTypeSeg">
-        <button type="button" data-type="member" class="on">정회원</button>
-        <button type="button" data-type="child">자녀</button>
-      </div>
       <div class="field">
         <label for="j-name">이름 <span style="color:#c03434">*</span></label>
         <input id="j-name" type="text" maxlength="40" autocomplete="name" placeholder="예) 홍길동">
@@ -376,7 +372,7 @@ textarea.copyarea{width:100%;min-height:110px;border-radius:11px;border:1.5px so
       </div>
       <div class="field">
         <label for="j-memo">메모</label>
-        <input id="j-memo" type="text" maxlength="80" placeholder="예) 홍길동 자녀 (자녀일 때 보호자 이름)">
+        <input id="j-memo" type="text" maxlength="80" placeholder="예) 3월 가입, 주말 참석 위주">
       </div>
       <div class="formerr" id="joinErr" hidden></div>
       <div class="actions">
@@ -516,7 +512,7 @@ var K = { url:'cpick.members.url', pin:'cpick.members.pin' };
 var state = {
   url:'', mode:'public', pin:'', full:null, publicData:null,
   filter:'all', q:'', loading:false, error:'', lastSync:0,
-  joined:null, joinType:'member', formType:'member', editing:null, deleting:null
+  joined:null, formType:'member', editing:null, deleting:null
 };
 
 /* ---------- 작은 도구 ---------- */
@@ -892,9 +888,9 @@ function adminFiltered(){
     return '';
   }
   var q = state.q;
-  var members = (f.members||[]).filter(function(x){
+  var members = sortMemberList((f.members||[]).filter(function(x){
     return matchText([x.name,x.birth,fmtPhone(x.phone),x.addr,x.job,x.memo,roleOf(x.name),String(x.no||'')].join(' '), q);
-  });
+  }), function(x){ return roleOf(x.name); });
   var children = (f.children||[]).filter(function(x){
     return matchText([x.name,x.birth,fmtPhone(x.phone),x.addr,x.job,x.memo,'자녀'].join(' '), q);
   });
@@ -912,7 +908,7 @@ function adminFiltered(){
 
 function publicFiltered(){
   var p = state.publicData || { members:[], children:[] };
-  var members = (p.members||[]).filter(function(x){ return matchText(x.name+' '+(x.role||''), state.q); });
+  var members = sortMemberList((p.members||[]).filter(function(x){ return matchText(x.name+' '+(x.role||''), state.q); }));
   var children = (p.children||[]).filter(function(x){ return matchText(x.name, state.q); });
   if(state.filter==='member') children=[];
   if(state.filter==='child') members=[];
@@ -933,6 +929,30 @@ function roleOfMember(name){
   var list = f.officers||[];
   for(var i=0;i<list.length;i++) if(list[i].name===name) return list[i].role;
   return '';
+}
+
+/* ---------- 정렬 ----------
+   회장 → 부회장 → 운영이사 → 총무 → 고문 → 일반 회원,
+   같은 직책·일반 회원끼리는 번호 오름차순. */
+var ROLE_ORDER = ['회장','부회장','운영이사','총무','고문'];
+function roleRank(role){
+  var k = String(role===null||role===undefined?'':role).replace(/\s+/g,'');
+  if(!k) return ROLE_ORDER.length+1;
+  for(var i=0;i<ROLE_ORDER.length;i++) if(ROLE_ORDER[i]===k) return i+1;
+  return ROLE_ORDER.length+1;
+}
+function sortMemberList(list, roleOf){
+  return (list||[]).slice().sort(function(a,b){
+    var ra = roleRank(roleOf ? roleOf(a) : a.role);
+    var rb = roleRank(roleOf ? roleOf(b) : b.role);
+    if(ra!==rb) return ra-rb;
+    var na = Number(a.no||0), nb = Number(b.no||0);
+    if(na!==nb) return na-nb;
+    return 0;
+  });
+}
+function sortOfficerList(list){
+  return (list||[]).slice().sort(function(a,b){ return roleRank(a.role)-roleRank(b.role); });
 }
 
 function adminRow(x, type){
@@ -985,7 +1005,7 @@ function theadHTML(){
 
 function officerHTML(){
   var list = state.mode==='admin' ? ((state.full&&state.full.officers)||[]) : ((state.publicData&&state.publicData.officers)||[]);
-  var shown = list.filter(function(o){ return matchText([o.name||'',o.role||''].join(' '), state.q); });
+  var shown = sortOfficerList(list).filter(function(o){ return matchText([o.name||'',o.role||''].join(' '), state.q); });
   var html = '';
   if(state.mode==='admin' && list.some(function(o){ return o.nameMissing; })){
     html += '<div class="banner warn">시트 운영진 표(I5:L10)에 이름이 비어 있는 칸이 있어요. 시트에서 채우면 여기에 바로 반영됩니다.</div>';
@@ -1079,7 +1099,7 @@ function buildPrint(){
   if(state.filter==='officer'){
     html += '<table><colgroup><col style="width:18%"><col style="width:32%"><col style="width:50%"></colgroup>'+
       '<thead><tr><th>직책</th><th>이름</th><th>전화번호</th></tr></thead><tbody>'+
-      (f.officers||[]).map(function(o){
+      (sortOfficerList(f.officers||[])).map(function(o){
         return '<tr><td>'+esc(o.role)+'</td><td>'+esc(o.name)+'</td><td>'+esc(fmtPhone(o.phone))+'</td></tr>';
       }).join('')+'</tbody></table>';
   } else {
@@ -1112,7 +1132,7 @@ function doCsv(){
   var rows = [];
   if(state.filter==='officer'){
     rows.push(['직책','이름','전화번호']);
-    (state.full.officers||[]).forEach(function(o){ rows.push([o.role, o.name, fmtPhone(o.phone)]); });
+    sortOfficerList(state.full.officers||[]).forEach(function(o){ rows.push([o.role, o.name, fmtPhone(o.phone)]); });
   } else {
     rows.push(['번호','구분','이름','생년월일','전화번호','사는곳','직업','메모']);
     var push = function(x, type){
@@ -1173,9 +1193,11 @@ function openForm(type, item){
   if(item){
     hint.textContent = (type==='member' ? (item.no+'번 회원') : '자녀 행') + ' · 시트의 같은 행을 고칩니다.';
   } else if(state.full){
-    var res = state.full.reserves||[];
-    hint.textContent = res.length ? ('등록하면 예비번호 '+res[0]+'번이 채워져요. (남은 예비번호 '+res.join('·')+')')
-                                  : ('등록하면 '+(state.full.nextNo||'')+'번으로 추가돼요.');
+    if(state.formType==='child'){
+      hint.textContent = '등록하면 자녀 구역 맨 아래에 추가돼요.';
+    } else {
+      hint.textContent = '등록하면 실제 회원 맨 아래('+(state.full.nextNo||'')+'번)에 추가돼요.';
+    }
   } else { hint.textContent=''; }
   openModal('#m-form');
   setTimeout(function(){ $('#f-name').focus(); }, 70);
@@ -1237,8 +1259,8 @@ function openDelete(type, item){
   $('#delTitle').textContent = type==='member' ? '회원을 삭제할까요?' : '자녀를 삭제할까요?';
   $('#delName').textContent = item.name + (type==='member' ? ' ('+item.no+'번)' : '');
   $('#delDesc').textContent = type==='member'
-    ? '이름·생년월일·연락처·주소·직업·메모를 지우고, 번호는 예비번호로 남겨요. 구글 시트에서도 같은 행이 비워집니다.'
-    : '자녀 행을 구글 시트에서 통째로 지웁니다. 되돌릴 수 없어요.';
+    ? '구글 시트 「명단」에서 이 회원을 빼고, 지운 내용은 「삭제」 탭에 날짜와 함께 보관해요. 목록의 빈 줄은 자동으로 메워집니다.'
+    : '자녀 정보를 「명단」에서 빼고 「삭제」 탭에 날짜와 함께 보관해요. 목록의 빈 줄은 자동으로 메워집니다.';
   openModal('#m-del');
 }
 function doDelete(){
@@ -1333,7 +1355,7 @@ function submitJoin(e){
   $('#joinErr').hidden = true;
   var btn = $('#joinSubmit');
   btn.disabled = true; btn.textContent = '등록 중…';
-  apiPost({ action:'selfRegister', type:state.joinType, data:d }).then(function(r){
+  apiPost({ action:'selfRegister', type:'member', data:d }).then(function(r){
     btn.disabled = false; btn.textContent = '등록하기';
     if(r && r.ok){
       state.joined = { name:r.name, no:r.no, type:r.type };
@@ -1380,8 +1402,9 @@ function bind(){
     $$('#formTypeSeg button').forEach(function(x){ x.classList.toggle('on', x===b); });
     $('#formTitle').textContent = state.formType==='member' ? '새 회원 등록' : '새 자녀 등록';
     if(state.full){
-      var res = state.full.reserves||[];
-      $('#formHint').textContent = res.length ? ('등록하면 예비번호 '+res[0]+'번이 채워져요.') : ('등록하면 '+(state.full.nextNo||'')+'번으로 추가돼요.');
+      $('#formHint').textContent = state.formType==='child'
+        ? '등록하면 자녀 구역 맨 아래에 추가돼요.'
+        : '등록하면 실제 회원 맨 아래('+(state.full.nextNo||'')+'번)에 추가돼요.';
     }
   });
 
@@ -1432,11 +1455,6 @@ function bind(){
     if(e.target && e.target.id==='emptySettings'){ openSettings(); }
   });
 
-  $('#joinTypeSeg').addEventListener('click', function(e){
-    var b = e.target.closest('button[data-type]'); if(!b) return;
-    state.joinType = b.dataset.type;
-    $$('#joinTypeSeg button').forEach(function(x){ x.classList.toggle('on', x===b); });
-  });
   $('#joinForm').addEventListener('submit', submitJoin);
   $('#joinToRoster').addEventListener('click', function(){
     state.mode='public';
